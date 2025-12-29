@@ -1,0 +1,74 @@
+# Echo Intelligence - Project Rules & Standards
+
+## 1. Core Tech Stack
+- **Framework:** Next.js 16 (App Router)
+- **Styling:** Tailwind CSS + shadcn/ui (Mobile-first approach)
+- **State Management:** TanStack React Query (Server state), Zustand (Global client state)
+- **Database:** Prisma ORM + Supabase (PostgreSQL)
+- **Package Manager:** pnpm
+- **Middleware:** Use the `proxy.ts` convention (Next.js 16 standard)
+- **AI:** Google Gemini 2.5 Flash & ElevenLabs API
+
+## 2. File Architecture & Constraints
+- **Strict Line Limit:** No file (page, component, or utility) shall exceed **250 lines**. 
+- **Modularity:** If a component nears 200 lines, extract logic into hooks (`/hooks`) or sub-components (`/components/ui` or `/components/scoped`).
+- **Naming:** Use kebab-case for directories. Use PascalCase for React components.
+- **Organization:** - `/app`: Routes, Pages, and `proxy.ts`.
+    - `/components`: Shared shadcn and custom UI.
+    - `/lib`: Singleton clients (Prisma, Gemini, ElevenLabs).
+    - `/hooks`: Custom React Query and logic hooks.
+    - `/providers`: Global Error Handler, Theme Provider, Query Client.
+
+## 3. UI/UX Standards (shadcn & Theme)
+- **Theme:** Implement a strict Black & White (Monochrome) switcher using `next-themes`.
+- **Responsive:** Mobile-first is mandatory. Use `sm:`, `md:`, `lg:` prefixes only after the mobile view is optimized.
+- **Loading:** Use **Skeletons** (`/components/ui/skeleton.tsx`) for all async states. Do not use full-page spinners unless necessary.
+- **Sizing:** Use standard shadcn/tailwind spacing scales.
+
+## 4. AI Implementation Reference (Base Code)
+### Gemini 2.5 Flash
+```typescript
+import { GoogleGenAI } from "@google/genai";
+const ai = new GoogleGenAI(process.env.GEMINI_API_KEY!);
+// Usage: model: "gemini-2.5-flash"
+
+```
+
+### ElevenLabs TTS
+
+```typescript
+import { ElevenLabsClient, play } from '@elevenlabs/elevenlabs-js';
+import { Readable } from 'stream';
+
+const elevenlabs = new ElevenLabsClient();
+// Logic: convert -> reader -> stream -> play
+
+```
+
+## 5. Database & Optimization (Prisma + Supabase)
+
+* **Query Optimization:** - Always use `select` in Prisma to fetch only required fields.
+* Implement pagination for all lists (Limit/Offset or Cursor-based).
+* Avoid N+1 queries by using `include` judiciously or separate batch queries.
+
+
+* **Migrations:**
+* Ensure `schema.prisma` is the source of truth.
+* Use `pnpm prisma migrate dev` for local and `db push` only when appropriate for Supabase environments.
+* Check for table conflicts; use Supabase RLS (Row Level Security) on all tables.
+
+
+
+## 6. Performance & Error Handling
+
+* **Global Error Handler:** Use a high-level `ErrorBoundary` and a `GlobalErrorProvider` to catch and log exceptions.
+* **Proxy Middleware:** All auth checks and redirects must happen in `proxy.ts`.
+* **Caching:** Utilize React Query `staleTime` and `gcTime` to minimize redundant API hits to Gemini/ElevenLabs to stay within rate limits.
+
+## 7. Development Workflow
+
+* Use `pnpm` for all commands.
+* Before committing, run `prisma generate`.
+* Ensure all components are 'use client' only when browser APIs or state are required.
+
+```
