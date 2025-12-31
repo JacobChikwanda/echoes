@@ -17,6 +17,7 @@ model Profile {
   id                String   @id @default(cuid()) // Matches Supabase Auth UID
   email             String   @unique
   name              String?
+  gender            String?  // 'Male' or 'Female'
   onboarded         Boolean  @default(false)
   emailConfirmed    Boolean  @default(false)
   confirmationToken String?   @unique
@@ -25,9 +26,119 @@ model Profile {
   attachment        String?  @default("UNKNOWN")
   commStyle         String?  @default("UNKNOWN")
   
+  // Feature limits
+  lastGlobalUpdateAt DateTime? // Track last global update generation (7-day limit)
+  lastVibeCheckDate  DateTime? // Track last daily vibe check date
+  
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
+  // Relations
+  targetPersonas    TargetPersona[]
+  shares            Share[]
+  vibeCheckResponses VibeCheckResponse[]
+
   @@index([id])
   @@index([confirmationToken])
+}
+
+model TargetPersona {
+  id              String   @id @default(cuid())
+  userId          String
+  name            String
+  gender          String?  // 'Male' or 'Female'
+  relationshipType String   // Friend, Date, Boss
+  goal            String?  // 'winning-them-over', 'better-friend', 'fixing-misunderstanding', 'checking-vibes', 'professional'
+  context         String?
+  userIdentityMapping Json? // Stores mapping of sender names to user identity: { "Jacob": "user", "Royce": "target" }
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages        Message[]
+  analysisHistory AnalysisHistory[]
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  targetPersonaId String
+  text            String
+  sender          String   // 'user' or persona name
+  isFromUser      Boolean  @default(false) // Explicit flag: true if message is from the app user
+  signal          String?  // 'red-flag', 'green-flag', 'missed-opportunity'
+  metadata        String?  // JSON string for additional data
+  
+  createdAt       DateTime @default(now()) // Use parsed timestamp from WhatsApp format
+
+  targetPersona  TargetPersona @relation(fields: [targetPersonaId], references: [id], onDelete: Cascade)
+
+  @@index([targetPersonaId])
+  @@index([createdAt])
+  @@index([isFromUser])
+}
+
+model Share {
+  id              String   @id @default(cuid())
+  userId          String
+  targetPersonaId String?
+  shareToken      String   @unique
+  expiresAt       DateTime?
+  
+  createdAt       DateTime @default(now())
+
+  user            Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([shareToken])
+}
+
+model AnalysisHistory {
+  id                    String   @id @default(cuid())
+  targetPersonaId       String
+  personalitySnapshot   Json     // JSON object with personality traits, patterns, etc.
+  relationshipArc       Json?    // JSON object tracking relationship progression over time
+  currentVibe           String?  // Short description of current relationship state
+  audioUrl              String?  // URL to the main analysis audio
+  dailyBriefingUrl      String?  // URL to daily briefing audio
+  analysisTextHash      String?  // SHA256 hash of the AI-generated analysis text (for caching)
+  lastAnalyzedMessageId String?  // ID of the last message analyzed (to detect new messages)
+  actionPlan            Json?    // JSON object storing the action plan (tacticalMove, energyAdjustment, goalProgress)
+  timestamp             DateTime @default(now())
+  
+  // Progressive analysis tracking
+  analysisStatus        String?  @default("complete") // 'pending' | 'in-progress' | 'complete' | 'partial'
+  messagesAnalyzed      Int?     // Number of messages analyzed in this run
+  totalMessages         Int?     // Total messages that need analysis
+  lastAnalysisRun       DateTime? // Last time background analysis ran
+  failedMessageIds      Json?    // Array of message IDs that failed analysis (for retry)
+  enginesCompleted      Json?    // Object tracking which engines have completed: { "persona": true, "redFlag": true, ... }
+  engineCompletionTimes Json?    // Object tracking when each engine last completed: { "persona": "2024-01-01T00:00:00Z", ... }
+  
+  targetPersona         TargetPersona @relation(fields: [targetPersonaId], references: [id], onDelete: Cascade)
+
+  @@index([targetPersonaId])
+  @@index([timestamp])
+  @@index([analysisTextHash])
+  @@index([analysisStatus])
+}
+
+model VibeCheckResponse {
+  id              String   @id @default(cuid())
+  userId          String
+  scenarioId      String   // e.g., 'read-receipt', 'plans-cancelled'
+  question        String
+  selectedOption  String
+  optionValue     String   // 'secure', 'anxious', 'avoidant'
+  audioUrl        String?  // URL to the explanation audio
+  answeredAt      DateTime @default(now())
+  
+  user            Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scenarioId])
+  @@index([userId])
+  @@index([answeredAt])
 }

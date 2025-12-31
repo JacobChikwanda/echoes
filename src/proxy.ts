@@ -46,7 +46,7 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname.startsWith('/chat/')) {
     if (!user) {
       const url = request.nextUrl.clone();
       url.pathname = '/login';
@@ -102,12 +102,8 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // If already onboarded, redirect to dashboard
-    if (profile.onboarded) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/dashboard';
-      return NextResponse.redirect(url);
-    }
+    // Allow retaking assessment - don't redirect if already onboarded
+    // Users can explicitly navigate to /onboarding to retake
   }
 
   return NextResponse.next();

@@ -10,8 +10,32 @@ export function OnboardingFlow() {
   const [step, setStep] = useState<'name' | 'scenarios' | 'syncing'>('name');
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState('');
+  const [isRetaking, setIsRetaking] = useState(false);
+  const [existingName, setExistingName] = useState<string | null>(null);
   const { setName: setStoreName } = useOnboardingStore();
   const router = useRouter();
+
+  // Check if user is retaking assessment (already onboarded)
+  useEffect(() => {
+    const checkIfRetaking = async () => {
+      try {
+        const response = await fetch('/api/profile/current');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.profile?.onboarded && data.profile?.name) {
+            setIsRetaking(true);
+            setExistingName(data.profile.name);
+            setStoreName(data.profile.name);
+            // Skip name step and go straight to scenarios
+            setStep('scenarios');
+          }
+        }
+      } catch (error) {
+        console.error('Error checking profile:', error);
+      }
+    };
+    checkIfRetaking();
+  }, [setStoreName]);
 
   const handleNameSubmit = (e: React.FormEvent) => {
     e.preventDefault();

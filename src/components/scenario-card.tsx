@@ -138,7 +138,7 @@ export function ScenarioCard({ onComplete }: ScenarioCardProps) {
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 px-2 sm:px-4">
           {currentScenario.options.map((option, index) => (
             <motion.button
-              key={option.text}
+              key={`option-${currentScenario.id}-${index}-${option.text.substring(0, 20)}`}
               onClick={() => handleOptionClick(index)}
               disabled={isProcessing}
               whileHover={{ scale: 1.02 }}

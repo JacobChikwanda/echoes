@@ -58,11 +58,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Update profile with name, personality traits, and mark as onboarded
+    // Get current profile to preserve name if not provided (retaking assessment)
+    const currentProfile = await prisma.profile.findUnique({
+      where: { id: user.id },
+      select: { name: true },
+    });
+
+    // Update profile with name (use existing if not provided), personality traits, and mark as onboarded
     await prisma.profile.update({
       where: { id: user.id },
       data: {
-        name: name || undefined,
+        name: name || currentProfile?.name || undefined,
         attachment,
         commStyle,
         onboarded: true,

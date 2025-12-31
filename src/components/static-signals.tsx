@@ -41,7 +41,7 @@ export function StaticSignals() {
 
         return (
           <div
-            key={index}
+            key={`signal-${signal.position}-${index}-${signal.text.substring(0, 20)}`}
             className={`absolute ${positionClasses} bg-card border border-border rounded-xl p-3 sm:p-4 shadow-lg w-[160px] sm:w-[200px] sm:max-w-[240px]`}
           >
             <div className="flex items-start gap-2 sm:gap-3">

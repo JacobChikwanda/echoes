@@ -72,3 +72,12 @@ const elevenlabs = new ElevenLabsClient();
 * Ensure all components are 'use client' only when browser APIs or state are required.
 
 ```
+
+## 8. Visual Standard: Coffee Dark Theme
+- **Theme Lock:** Force `dark` mode globally. Remove all `light:` tailwind prefixes.
+- **Palette:** - Background: #1A1614
+  - Secondary/Surface: #26201D
+  - Text-Primary: #E8E3DF (87% opacity)
+  - Text-Secondary: #ADA29D (60% opacity)
+- **Transitions:** Use `transition-all duration-300` for all content swaps to feel fluid like a stream.
+- **Streaming:** Implement `ReadableStream` patterns for all Gemini-driven chat renders.
